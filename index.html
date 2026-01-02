@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clash Royale Player Analytics</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .search-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        #player-tag {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        #player-tag:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .results-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .results-section {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 1rem;
+        }
+        
+        .stat:last-child {
+            border-bottom: none;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .stat-value {
+            color: #333;
+            font-weight: 700;
+        }
+        
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+        
+        .card-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+        }
+        
+        .card-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-name {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            word-wrap: break-word;
+        }
+        
+        .card-percentage {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .error {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            border-left: 5px solid #ff6b6b;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            color: #ff6b6b;
+            font-size: 1.1rem;
+        }
+        
+        .message {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+            color: #333;
+            margin-top: 20px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎮 Clash Royale Analytics</h1>
+            <p>Analyze your player stats and card usage</p>
+        </header>
+
+        <div class="search-section">
+            <form class="search-box" onsubmit="handleSearch(event); return false;">
+                <input
+                    id="player-tag"
+                    type="text"
+                    placeholder="Enter player tag (e.g., LUJY98PRC)"
+                />
+                <button type="submit" id="search-btn">Search</button>
+            </form>
+        </div>
+
+        <div id="loading-spinner" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Fetching player data...</p>
+        </div>
+
+        <div id="error-message" class="error hidden"></div>
+
+        <div id="results-section" class="results-section hidden">
+            <div class="card">
+                <h2>📊 Player Stats</h2>
+                <div class="stat">
+                    <span class="stat-label">Win Rate</span>
+                    <span class="stat-value" id="win-rate">-</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Avg Trophy Change</span>
+                    <span class="stat-value" id="avg-trophy">-</span>
+                </div>
+                <div id="message-box" class="message hidden"></div>
+            </div>
+
+            <div class="card">
+                <h2>🎴 Card Usage</h2>
+                <div class="cards-grid" id="cards-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function handleSearch(event) {
+            event.preventDefault();
+            
+            const tag = document.getElementById('player-tag').value.trim();
+            
+            if (!tag) {
+                showError('Please enter a player tag!');
+                return;
+            }
+
+            setLoading(true);
+            clearError();
+            clearResults();
+
+            try {
+                const res = await fetch(`http://127.0.0.1:8000/player-data/${tag}`);
+                const data = await res.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data);
+                }
+            } catch (err) {
+                console.error(err);
+                showError('Failed to fetch player data. Make sure FastAPI backend is running on http://127.0.0.1:8000');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function setLoading(isLoading) {
+            const spinner = document.getElementById('loading-spinner');
+            const btn = document.getElementById('search-btn');
+            
+            if (isLoading) {
+                spinner.classList.remove('hidden');
+                btn.disabled = true;
+                btn.textContent = 'Searching...';
+            } else {
+                spinner.classList.add('hidden');
+                btn.disabled = false;
+                btn.textContent = 'Search';
+            }
+        }
+
+        function showError(message) {
+            const errorBox = document.getElementById('error-message');
+            errorBox.textContent = '❌ ' + message;
+            errorBox.classList.remove('hidden');
+        }
+
+        function clearError() {
+            document.getElementById('error-message').classList.add('hidden');
+        }
+
+        function clearResults() {
+            document.getElementById('results-section').classList.add('hidden');
+        }
+
+        function displayResults(data) {
+            // Update player stats
+            document.getElementById('win-rate').textContent = data.win_rate + '%';
+            document.getElementById('avg-trophy').textContent = data.avg_trophy_change;
+
+            // Update message if present
+            const messageBox = document.getElementById('message-box');
+            if (data.message) {
+                messageBox.textContent = data.message;
+                messageBox.classList.remove('hidden');
+            } else {
+                messageBox.classList.add('hidden');
+            }
+
+            // Update card usage
+            const cardsContainer = document.getElementById('cards-container');
+            cardsContainer.innerHTML = '';
+            
+            const sortedCards = Object.entries(data.card_percentages || {})
+                .sort((a, b) => b[1] - a[1]);
+            
+            sortedCards.forEach(([name, pct]) => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'card-item';
+                cardDiv.innerHTML = `
+                    <span class="card-name">${name}</span>
+                    <span class="card-percentage">${pct.toFixed(2)}%</span>
+                `;
+                cardsContainer.appendChild(cardDiv);
+            });
+
+            // Show results
+            document.getElementById('results-section').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
